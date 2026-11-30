@@ -45,7 +45,7 @@ gem "rubyzip"
 gem "zipline"
 
 # Use minitar to deal with POSIX tar archive files
-gem "minitar"
+gem "minitar", ">= 1.2.0"
 
 # Use rchardet to attempt to detect character encoding
 gem "rchardet"
@@ -113,13 +113,15 @@ gem "erb", ">= 6.0.4"
 # Rails 8.0 passes quirks_mode, which JSON 3 no longer accepts.
 gem "json", ">= 2.21.2", "< 3"
 gem "net-imap", ">= 0.6.4.1"
+gem "net-ssh", ">= 8.1.2", require: false
 gem "nokogiri", ">= 1.19.4", force_ruby_platform: true
 gem "nokogiri-diff", force_ruby_platform: true
 gem "faraday", ">= 2.14.3"
 gem "jwt", "~> 2.10", ">= 2.10.3"
 gem "rack", ">= 3.2.6"
+gem "rack-protection", ">= 4.2.2", require: false
 gem "rack-session", ">= 2.1.2"
-gem "websocket-driver", ">= 0.8.2"
+gem "websocket-driver", ">= 0.9.0"
 gem "rails-html-sanitizer", ">= 1.7.1"
 
 # use sunspot for searching
@@ -203,7 +205,7 @@ group :development, :test do
   gem "byebug"
   gem "brakeman", require: false
   gem "bundler-audit", require: false
-  gem "puma", ">= 8.0.2"
+  gem "puma", ">= 8.1.2"
   gem "rb-readline"
   gem "shoulda-matchers"
   gem 'rspec-rails'
