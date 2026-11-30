@@ -115,6 +115,146 @@ To run Playwright browser tests against a running application instance:
 npm run playwright:test
 ```
 
+### Google Drive import (curator pilot)
+
+The Google Drive control remains inside the curator-only block. The backend
+also requires dataset management permission; a depositor cannot invoke it
+directly. Imports are independent copies of one ordinary file, up to
+150,000,000,000 bytes (150 GB). Google documents, folders, shortcuts, Shared Drives,
+empty files, and duplicate dataset filenames are rejected.
+Only one import may be queued or in progress per dataset; wait for it to
+finish or cancel it before starting another.
+Import status changes are announced separately from byte-progress updates.
+Background polling errors do not move keyboard focus, and focus is restored
+when a focused import control disappears. The confirmation dialog describes
+the selected filename and size; authorization opens in a separate window.
+
+Before deploying:
+
+1. Enable Google Drive API and Google Picker API in the same Google Cloud
+   project. Configure Google Auth platform branding, an External audience,
+   test users while in Testing, and only the
+   `https://www.googleapis.com/auth/drive.file` scope.
+2. Create a Web application OAuth client. Register the application origin
+   (`https://<host>`) and exact redirect URI
+   (`https://<host>/integrations/google_drive/callback`). Authorization uses
+   a popup so that unsaved dataset form edits are not discarded.
+3. Configure the environment's Rails credentials under `google`:
+   `api_key`, `client_id`, `client_secret`, and `project_number`. The project
+   number is numeric and is not the project ID (`databank-integration`).
+   Do not commit decrypted credentials. Restrict the Picker key to the
+   Picker API and website origins using Google's current
+   [Picker setup guidance](https://developers.google.com/workspace/drive/picker/guides/web-picker).
+4. Run `bundle install` and `bin/rails db:migrate`, precompile assets, and
+   restart the application and delayed-job workers. Workers must consume
+   the `google_drive` queue (workers without queue filtering already do).
+5. Google Drive imports to S3-backed draft storage stream dynamically sized
+   Drive ranges directly into resumable S3 multipart uploads, using one range in memory
+   rather than staging the full file on local disk. Progress and uploaded S3
+   parts are persisted so a worker can resume after interruption. Failed and
+   cancelled imports abort their multipart uploads. Configure an S3 lifecycle
+   rule to abort incomplete multipart uploads after one day as protection
+   against abrupt worker or host termination.
+   Filesystem-backed draft storage still stages a full copy in the private
+   `google.staging_dir` (if configured), `<storage_tmpdir>/google-drive-imports`,
+   or Rails' `tmp` directory. Only one cloud import (Drive or Box) runs at a time across all
+   workers; others wait in the queue. Filesystem staging checks for room for
+   the remaining file plus a 10 GB reserve and waits if needed. Imports still
+   waiting when their authorization expires (24 hours) are failed by
+   `google_drive:cleanup`. Each job attempt permits up to three hours and
+   three attempts. Ensure the global worker lock timeout is longer than this.
+6. Schedule `bin/rails google_drive:cleanup` hourly in the deployment
+   environment. This expires abandoned imports and removes temporary
+   credentials after 24 hours. Successful, failed, and cancelled imports
+   erase credentials as soon as no active imports need them.
+
+Refresh credentials are encrypted using a key derived from Rails'
+`secret_key_base`; it must remain stable and be shared by web and worker
+processes. Only a short-lived access token reaches Picker, never the refresh
+token or client secret. Token and authorization-code parameters are filtered
+from Rails logs; configure reverse-proxy/access logs not to record the OAuth
+callback query string. External OAuth apps in Testing generally have
+seven-day refresh-token lifetimes for Drive scopes; production use also
+requires the applicable Google verification and institutional approval.
+
+Meaningful local checks use mocked Google responses:
+
+```sh
+bundle exec rspec spec/services/google_drive/client_spec.rb \
+  spec/models/google_drive_connection_spec.rb \
+  spec/jobs/google_drive_import_job_spec.rb \
+  spec/controllers/google_drive_imports_controller_spec.rb
+```
+
+These check backend contracts, not actual Google consent or Picker behavior.
+No live Google credentials are needed. Do not exercise production from
+automated tests. For the production-only browser smoke test, use a curator
+and a disposable draft dataset: authorize a test Google account, import a
+small CSV, verify its downloaded bytes, revisit the page to check persistent
+status, and test cancellation and duplicate-name rejection. Verify a file
+shared by another account as well. Keep the pilot curator-only until the
+live flow, browser accessibility, and production-like 150 GB transfers have
+been qualified; a large-file success is not implied by the unit tests.
+
+### Box import (curator pilot)
+
+Box uses the same confirmation, persistent status, cancellation, Clear Notice,
+and per-dataset active-import restriction as Google Drive. Users authorize their
+own Box accounts; only ordinary downloadable files up to 150,000,000,000 bytes
+are accepted. Folders, web links, and Box Notes are excluded. Imports require
+S3-backed draft storage and use the shared resumable multipart transfer service
+with dynamically sized buffers, SHA-1 source verification, and multipart ETag verification.
+Box and Drive jobs share the single active-transfer slot; queued jobs wait
+without consuming failure attempts.
+S3 parts are at least 8 MiB and sized for at most 8,500 parts (about
+16.83 MiB at 150 GB); retries preserve the size of already uploaded parts.
+Existing uploads whose saved part size would exceed S3's 10,000-part limit
+must be started again.
+Refresh credentials remain encrypted on the server for at most 24 hours; only
+a downscoped `base_picker` token is returned to the browser. Box refresh tokens
+rotate and are replaced under a database lock.
+Box can omit the optional download-permission field; imports defer that check
+to Box's authenticated content endpoint when it is absent. Explicit permission
+denials and unavailable content are still rejected. Preview/authorization
+failures are logged by the web process with the provider and action (for example,
+`Box import preview failed`), before any background job is queued. Metadata
+rejections also log only type, download-permission, availability, and item-status
+flags, not filenames, tokens, or the full API response.
+
+Before deploying:
+
+1. Configure a Box OAuth 2.0 app with the **Read and write all files and folders
+   stored in Box** (`root_readwrite`) scope. Box requires this scope for
+   downloads; `root_readonly` permits browsing but is insufficient for importing
+   file content. The server token consequently has write capability, but this
+   integration only reads/downloads files and gives the browser a restricted
+   `base_picker` token. Enterprise policy may require administrator approval.
+   This is user OAuth, not JWT or Client Credentials Grant; the configured
+   enterprise ID is not used for this flow. After changing scopes, save the Box
+   app configuration, deploy the matching OAuth-request change, and authorize
+   Box again from the dataset; existing tokens do not acquire the new scope.
+2. Register the exact redirect URI `https://<host>/integrations/box/callback`
+   for each deployment, and add the application origin to the Box app's CORS
+   allowed origins for the browser-based Content Picker.
+3. Configure `box.client_id` and `box.client_secret` in that environment's
+   Rails credentials (referenced by `databank.yml`). Never expose the secret
+   or refresh token in page content or logs.
+4. Run `bin/rails db:migrate`, precompile assets, and restart web and delayed-job
+   processes. Workers must consume the `box` queue (unfiltered workers do).
+5. Schedule `bin/rails box:cleanup` hourly. Use an S3 lifecycle rule to abort
+   incomplete multipart uploads after one day, as with Drive. Permit the
+   worker to create, upload, complete, abort, read, and delete S3 objects.
+6. Permit the pinned Box Content Picker JS/CSS from
+   `https://cdn01.boxcdn.net/platform/elements/26.3.0/en-US/` and Box API access
+   in any deployed Content Security Policy. The picker loads only on use.
+
+Test on demo using a curator and a disposable draft: authorize Box, select a
+small binary file, confirm its name and size, check downloaded bytes, then test
+a larger file, cancellation, duplicate filenames, and returning to the page
+during an import. Verify keyboard navigation, Escape/cancel behavior, and
+screen-reader announcements in the real Box OAuth/Picker flow; automated tests
+stub provider responses and do not certify Box's third-party UI accessibility.
+
 ### Copying Public Datasets to Globus
 
 ```sh
@@ -267,6 +407,16 @@ npm run playwright:test
 ```
 
 Playwright expects the Rails application to already be running and reachable at `http://127.0.0.1:3000` unless `PLAYWRIGHT_BASE_URL` is set.
+
+To check editor previews, saving/removing editor permissions, and preservation of existing reviewers:
+
+```
+npx playwright test tests/dataset_permissions_workflow.spec.js --project=chromium --workers=1
+```
+
+When serving Rails in the test environment, rebuild changed JavaScript with
+`RAILS_ENV=test bin/rails assets:precompile` and restart the server before browser
+testing. A restart alone does not refresh precompiled assets.
 
 To open the Playwright HTML report from the dev container with the forwarded report port:
 

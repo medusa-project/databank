@@ -91,6 +91,10 @@ class Dataset < ApplicationRecord
   validates :dataset_version, presence: true
 
   has_many :datafiles, dependent: :destroy
+  has_many :google_drive_imports, dependent: :destroy
+  has_many :google_drive_connections, dependent: :destroy
+  has_many :box_imports, dependent: :destroy
+  has_many :box_connections, dependent: :destroy
   has_many :version_files, dependent: :destroy
   has_many :creators, dependent: :destroy
   has_many :contributors, dependent: :destroy
@@ -354,8 +358,6 @@ class Dataset < ApplicationRecord
   end
 
   def normalized_keywords
-    return nil if keywords.blank?
-
     keywords.to_s.downcase.split(";").map(&:strip).join("; ")
   end
 
