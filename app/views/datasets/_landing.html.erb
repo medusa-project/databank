@@ -29,6 +29,7 @@
     <% if @dataset.publication_state == Databank::PublicationState::RELEASED %>
       &nbsp;|&nbsp;
       <%= link_to("DataCite Info", "/datasets/#{@dataset.key}/datacite") %>
+    <% end %>
   </div>
 <% end %>
 

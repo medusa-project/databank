@@ -47,7 +47,10 @@
       %h5 Intended metadata sent to DataCite: 
       %pre
         = @dataset.to_pretty_datacite_xml
-      %h5 Current metadata in DataCite: 
+      %h5 Current metadata in DataCite:
+      %p
+        DataCite can be accessed directly at 
+        %a(href="https://doi.datacite.org/" target="_blank") https://doi.datacite.org/
       %button.btn.btn-primary(data-action="fetch-datacite-metadata") Fetch Metadata
       %div#metadata-message(role="status" aria-live="polite")
         Click Fetch Metadata to view the current metadata.
