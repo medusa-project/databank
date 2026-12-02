@@ -5,6 +5,9 @@ resources :datasets do
     get "confirmation_message", defaults: {format: 'json'}
     get 'confirm_review'
     post 'copy_version_files'
+    get 'datacite'
+    get 'datacite_status', defaults: {format: 'json'}
+    get 'datacite_metadata', defaults: {format: 'json'}
     get 'download_BibTeX'
     get 'download_box_file/:box_file_id', to: 'datasets#download_box_file'
     get 'download_endNote_XML'

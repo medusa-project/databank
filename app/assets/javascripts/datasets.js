@@ -210,6 +210,78 @@ ready = function () {
     return false;
   });
 
+  // support for DataCite status and metadata fetching
+  function checkDataciteStatus() {
+    jQuery.ajax({
+      url: "/datasets/" + dataset_key + "/datacite_status.json",
+      type: "GET",
+      dataType: "json",
+      success: function (data) {
+        if (data.status) {
+          jQuery("#status-message").html(
+            "<strong>Status:</strong> " + data.status,
+          );
+        } else {
+          jQuery("#status-message").html(
+            "<strong>Error:</strong> No status returned. Details have been logged.",
+          );
+        }
+      },
+      error: function (xhr, textStatus, errorThrown) {
+        console.log("datacite_status error:", xhr, textStatus, errorThrown);
+        jQuery("#status-message").html(
+          "<strong>Error:</strong> Could not retrieve status. " +
+            (xhr.responseJSON && xhr.responseJSON.error
+              ? "Details: " + xhr.responseJSON.error
+              : "Please try again or contact support."),
+        );
+      },
+    });
+  }
+
+  // Add click handler for the Check Status button
+  jQuery("[data-action='check-datacite-status']").on("click", function (event) {
+    event.preventDefault();
+    checkDataciteStatus();
+  });
+
+  function fetchDataciteMetadata() {
+    jQuery.ajax({
+      url: "/datasets/" + dataset_key + "/datacite_metadata.json",
+      type: "GET",
+      dataType: "json",
+      success: function (data) {
+        if (data && data.datacite_metadata) {
+          jQuery("#metadata-message")
+            .empty()
+            .append(jQuery("<pre>").text(data.datacite_metadata));
+        } else {
+          jQuery("#metadata-message").text(
+            "Error: No metadata returned. Details have been logged.",
+          );
+        }
+      },
+      error: function (xhr, textStatus, errorThrown) {
+        console.log("datacite_metadata error:", xhr, textStatus, errorThrown);
+        jQuery("#metadata-message").text(
+          "Error: Could not retrieve metadata. " +
+            (xhr.responseJSON && xhr.responseJSON.error
+              ? "Details: " + xhr.responseJSON.error
+              : "Please try again or contact support."),
+        );
+      },
+    });
+  }
+
+  // Add click handler for the Fetch Metadata button
+  jQuery("[data-action='fetch-datacite-metadata']").on(
+    "click",
+    function (event) {
+      event.preventDefault();
+      fetchDataciteMetadata();
+    },
+  );
+
   var numChecked = jQuery("input.checkFile:checked").length;
 
   jQuery(".checkFileSelectedCount").html("(" + numChecked + ")");

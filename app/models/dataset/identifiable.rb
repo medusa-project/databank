@@ -229,6 +229,10 @@ module Dataset::Identifiable
     json_body + %("xml": "#{Base64.strict_encode64(to_datacite_xml)}"}}})
   end
 
+  def to_pretty_datacite_xml
+    Nokogiri::XML(to_datacite_xml).to_xml(indent: 2)
+  end
+
   def to_datacite_xml
     s = [Databank::PublicationState::PermSuppress::METADATA, Databank::PublicationState::TempSuppress::METADATA]
     if s.include?(hold_state)
@@ -639,6 +643,12 @@ module Dataset::Identifiable
     else
       raise StandardError.new("unexpected response from DataCite for #{doi}: #{response.body}")
     end
+  end
+
+  def dataset_metadata_xml
+    infohash = doi_infohash
+    xml_base64 = infohash[:data][:attributes][:xml]
+    Nokogiri::XML(xml_base64.present? ? Base64.decode64(xml_base64) : "").to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
   end
 
   class_methods do
