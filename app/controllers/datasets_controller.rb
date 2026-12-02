@@ -98,8 +98,8 @@ class DatasetsController < ApplicationController
     authorize! :manage, @dataset
     # try to fetch the current metadata from DataCite
     begin
-      datacite_metadata = @dataset.datacite_metadata
-      render json: datacite_metadata, status: :ok
+      datacite_metadata = @dataset.dataset_metadata_xml
+      render json: {datacite_metadata: datacite_metadata}, status: :ok
     rescue StandardError => e
       render json: {error: e.message}, status: :unprocessable_content and return
     end

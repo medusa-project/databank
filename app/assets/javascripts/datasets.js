@@ -253,8 +253,7 @@ ready = function () {
       success: function (data) {
         if (data) {
           jQuery("#metadata-message").html(
-            "<strong>Current Metadata:</strong> " +
-              JSON.stringify(data, null, 2),
+            "<strong>Current Metadata:</strong> " + data.datacite_metadata,
           );
         } else {
           jQuery("#metadata-message").html(
