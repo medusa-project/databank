@@ -251,20 +251,20 @@ ready = function () {
       type: "GET",
       dataType: "json",
       success: function (data) {
-        if (data) {
-          jQuery("#metadata-message").html(
-            "<strong>Current Metadata:</strong> " + data.datacite_metadata,
-          );
+        if (data && data.datacite_metadata) {
+          jQuery("#metadata-message")
+            .empty()
+            .append(jQuery("<pre>").text(data.datacite_metadata));
         } else {
-          jQuery("#metadata-message").html(
-            "<strong>Error:</strong> No metadata returned. Details have been logged.",
+          jQuery("#metadata-message").text(
+            "Error: No metadata returned. Details have been logged.",
           );
         }
       },
       error: function (xhr, textStatus, errorThrown) {
         console.log("datacite_metadata error:", xhr, textStatus, errorThrown);
-        jQuery("#metadata-message").html(
-          "<strong>Error:</strong> Could not retrieve metadata. " +
+        jQuery("#metadata-message").text(
+          "Error: Could not retrieve metadata. " +
             (xhr.responseJSON && xhr.responseJSON.error
               ? "Details: " + xhr.responseJSON.error
               : "Please try again or contact support."),

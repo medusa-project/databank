@@ -26,8 +26,9 @@
     <%= link_to("Medusa Details", "/datasets/#{@dataset.key}/medusa_details")%>
     &nbsp;|&nbsp;
     <%= link_to("Incomplete Uploads", "/datasets/#{@dataset.key}/incomplete_uploads") %>
-    &nbsp;|&nbsp;
-    <%= link_to("DataCite Info", "/datasets/#{@dataset.key}/datacite") %>
+    <% if @dataset.publication_state == Databank::PublicationState::RELEASED %>
+      &nbsp;|&nbsp;
+      <%= link_to("DataCite Info", "/datasets/#{@dataset.key}/datacite") %>
   </div>
 <% end %>
 

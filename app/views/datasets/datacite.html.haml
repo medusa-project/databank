@@ -49,5 +49,5 @@
         = @dataset.to_pretty_datacite_xml
       %h5 Current metadata in DataCite: 
       %button.btn.btn-primary(data-action="fetch-datacite-metadata") Fetch Metadata
-      %p#metadata-message
+      %div#metadata-message(role="status" aria-live="polite")
         Click Fetch Metadata to view the current metadata.
