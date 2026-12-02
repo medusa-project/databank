@@ -16,6 +16,9 @@ class DatasetsController < ApplicationController
   before_action :set_dataset, only: [:show,
                                      :edit,
                                      :update,
+                                     :datacite,
+                                     :datacite_status,
+                                     :datacite_metadata,
                                      :destroy,
                                      :download_link,
                                      :download_endNote_XML,
@@ -73,6 +76,34 @@ class DatasetsController < ApplicationController
 
   # enable zipline
   include Zipline
+
+  # Responds to `GET /datasets/:id/datacite`
+  def datacite
+    authorize! :manage, @dataset
+  end
+
+  # Responds to `GET /datasets/:id/datacite_status.json`
+  def datacite_status
+    authorize! :manage, @dataset
+    begin
+      status = @dataset.datacite_status
+      render json: {status: status}, status: :ok
+    rescue StandardError => e
+      render json: {error: e.message}, status: :unprocessable_content
+    end
+  end
+
+  # Responds to `GET /datasets/:id/datacite_metadata.json`
+  def datacite_metadata
+    authorize! :manage, @dataset
+    # try to fetch the current metadata from DataCite
+    begin
+      datacite_metadata = @dataset.datacite_metadata
+      render json: datacite_metadata, status: :ok
+    rescue StandardError => e
+      render json: {error: e.message}, status: :unprocessable_content and return
+    end
+  end
 
   # Responds to `GET /datasets/:id/share`
   def share

@@ -1,0 +1,25 @@
+# app/views/datasets/datacite.html.haml
+= render 'brief_record', dataset:@dataset
+-# panel titled DataCite status with button to check status and space to display the current status
+.panel-group(id="status")
+  .panel
+    .panel-heading
+      %h4.panel-title Status
+    .panel-body
+      %h5 Current status: 
+      %button.btn.btn-primary(data-action="check-datacite-status") Check Status
+      %p#status-message
+        Click Check Status to view the current status.
+-# panel titled Metadata with button to fetch current metadata and space to display the current metadata
+.panel-group(id="metadata")
+  .panel
+    .panel-heading
+      %h4.panel-title Metadata
+    .panel-body
+      %h5 Intended metadata sent to DataCite: 
+      %pre
+        = @dataset.to_datacite_xml
+      %h5 Current metadata in DataCite: 
+      %button.btn.btn-primary(data-action="fetch-datacite-metadata") Fetch Metadata
+      %p#metadata-message
+        Click Fetch Metadata to view the current metadata.
