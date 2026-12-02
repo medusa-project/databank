@@ -6,6 +6,34 @@
     .panel-heading
       %h4.panel-title Status
     .panel-body
+      %h5 Status definitions:
+      %p In DataCite systems, a record will have one of three “states”: Findable DOI, Registered DOI, or Draft record. These states indicate:
+        %ul
+          %li Whether the DOI name has been registered in the global Handle System
+          %li Whether the metadata is openly available and indexed in DataCite’s APIs and DataCite Commons
+      %table
+        %thead
+          %tr
+            %th State
+            %th Registered in global Handle System
+            %th Publicly available metadata
+        %tbody
+          %tr
+            %td Findable
+            %td ✅
+            %td ✅
+          %tr
+            %td Registered
+            %td ✅
+            %td ❌
+          %tr
+            %td Draft
+            %td ❌ (can be deleted)
+            %td ❌
+
+      %p More details at 
+        %a(href="https://support.datacite.org/docs/doi-states" target="_blank") https://support.datacite.org/docs/doi-states
+
       %h5 Current status: 
       %button.btn.btn-primary(data-action="check-datacite-status") Check Status
       %p#status-message
