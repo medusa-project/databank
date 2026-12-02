@@ -10,25 +10,25 @@
         %ul
           %li Whether the DOI name has been registered in the global Handle System
           %li Whether the metadata is openly available and indexed in DataCite’s APIs and DataCite Commons
-      %table
+      %table.container
         %thead
-          %tr
-            %th State
-            %th Registered in global Handle System
-            %th Publicly available metadata
+          %tr.row
+            %th.col-md-3 State
+            %th.col-md-4 Registered in global Handle System
+            %th.col-md-5 Publicly available metadata
         %tbody
-          %tr
-            %td Findable
-            %td ✅
-            %td ✅
-          %tr
-            %td Registered
-            %td ✅
-            %td ❌
-          %tr
-            %td Draft
-            %td ❌ (can be deleted)
-            %td ❌
+          %tr.row
+            %td.col-md-3 Findable
+            %td.col-md-4 ✅
+            %td.col-md-5 ✅
+          %tr.row
+            %td.col-md-3 Registered
+            %td.col-md-4 ✅
+            %td.col-md-5 ❌
+          %tr.row
+            %td.col-md-3 Draft
+            %td.col-md-4 ❌ (can be deleted)
+            %td.col-md-5 ❌
 
       %p
         More details at 
@@ -46,7 +46,7 @@
     .panel-body
       %h5 Intended metadata sent to DataCite: 
       %pre
-        = @dataset.to_datacite_xml
+        = @dataset.to_pretty_datacite_xml
       %h5 Current metadata in DataCite: 
       %button.btn.btn-primary(data-action="fetch-datacite-metadata") Fetch Metadata
       %p#metadata-message

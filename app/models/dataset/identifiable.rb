@@ -229,6 +229,10 @@ module Dataset::Identifiable
     json_body + %("xml": "#{Base64.strict_encode64(to_datacite_xml)}"}}})
   end
 
+  def to_pretty_datacite_xml
+    Nokogiri::XML(to_datacite_xml).to_xml(indent: 2)
+  end
+
   def to_datacite_xml
     s = [Databank::PublicationState::PermSuppress::METADATA, Databank::PublicationState::TempSuppress::METADATA]
     if s.include?(hold_state)
@@ -640,117 +644,11 @@ module Dataset::Identifiable
       raise StandardError.new("unexpected response from DataCite for #{doi}: #{response.body}")
     end
   end
-  # the following comment is an example of the JSON response from the DataCite API for a DOI, xml encoded in base64
-=begin
-     {:data=>
-      {:id=>"10.13012/b2idb-7291801_v1",
-      :type=>"dois",
-      :attributes=>
-        {:doi=>"10.13012/b2idb-7291801_v1",
-        :prefix=>"10.13012",
-        :suffix=>"b2idb-7291801_v1",
-        :identifiers=>[],
-        :alternateIdentifiers=>[],
-        :creators=>
-          [{:name=>"Fallaw, Colleen",
-            :nameType=>"Personal",
-            :givenName=>"Colleen",
-            :familyName=>"Fallaw",
-            :affiliation=>["University of Illinois"],
-            :nameIdentifiers=>
-            [{:schemeUri=>"https://orcid.org",
-              :nameIdentifier=>"https://orcid.org/0000-0002-0339-9809",
-              :nameIdentifierScheme=>"ORCID"}]}],
-        :titles=>[{:title=>"Data for Institutional Data Repository Development, a Moving Target"}],
-        :publisher=>"University of Illinois at Urbana-Champaign",
-        :container=>{},
-        :publicationYear=>2021,
-        :subjects=>[{:subject=>"institutional repository"}],
-        :contributors=>
-          [{:name=>"Fallaw, Colleen",
-            :nameType=>"Personal",
-            :givenName=>"Colleen",
-            :familyName=>"Fallaw",
-            :contributorType=>"ContactPerson",
-            :nameIdentifiers=>
-            [{:schemeUri=>"https://orcid.org",
-              :nameIdentifier=>"https://orcid.org/0000-0002-0339-9809",
-              :nameIdentifierScheme=>"ORCID"}],
-            :affiliation=>[]}],
-        :dates=>[{:date=>"2021-05-10", :dateType=>"Available"}, {:date=>"2021", :dateType=>"Issued"}],
-        :language=>nil,
-        :types=>
-          {:ris=>"DATA",
-          :bibtex=>"misc",
-          :citeproc=>"dataset",
-          :schemaOrg=>"Dataset",
-          :resourceType=>"Dataset",
-          :resourceTypeGeneral=>"Dataset"},
-        :relatedIdentifiers=>
-          [{:relationType=>"IsSupplementedBy",
-            :relatedIdentifier=>"https://github.com/mfall3/datafiles",
-            :relatedIdentifierType=>"URL"},
-          {:relationType=>"IsSupplementTo",
-            :relatedIdentifier=>"https://journal.code4lib.org/articles/15821",
-            :relatedIdentifierType=>"URL"}],
-        :relatedItems=>[],
-        :sizes=>[],
-        :formats=>[],
-        :version=>"1",
-        :rightsList=>
-          [{:rights=>"Creative Commons Zero v1.0 Universal",
-            :rightsUri=>"https://creativecommons.org/publicdomain/zero/1.0/legalcode",
-            :schemeUri=>"https://spdx.org/licenses/",
-            :rightsIdentifier=>"cc0-1.0",
-            :rightsIdentifierScheme=>"SPDX"}],
-        :descriptions=>
-          [{:description=>
-            "This dataset contains data used in publication \"Institutional Data Repository Development, a Moving Target\" submitted to Code4Lib Journal. It is a tabular data file describing attributes of data files in datasets published in Illinois Data Bank 2016-04-01 to 2021-04-01.",
-            :descriptionType=>"Abstract"}],
-        :geoLocations=>[],
-        :fundingReferences=>[],
-        :xml=>
-          "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHJlc291cmNlIHhtbG5zOnhzaT0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UiIHhtbG5zPSJodHRwOi8vZGF0YWNpdGUub3JnL3NjaGVtYS9rZXJuZWwtNCIgeHNpOnNjaGVtYUxvY2F0aW9uPSJodHRwOi8vZGF0YWNpdGUub3JnL3NjaGVtYS9rZXJuZWwtNCBodHRwOi8vc2NoZW1hLmRhdGFjaXRlLm9yZy9tZXRhL2tlcm5lbC00LjMvbWV0YWRhdGEueHNkIj4KICA8aWRlbnRpZmllciBpZGVudGlmaWVyVHlwZT0iRE9JIj4xMC4xMzAxMi9CMklEQi03MjkxODAxX1YxPC9pZGVudGlmaWVyPgogIDx0aXRsZXM+CiAgICA8dGl0bGU+RGF0YSBmb3IgSW5zdGl0dXRpb25hbCBEYXRhIFJlcG9zaXRvcnkgRGV2ZWxvcG1lbnQsIGEgTW92aW5nIFRhcmdldDwvdGl0bGU+CiAgPC90aXRsZXM+CiAgPGNyZWF0b3JzPgogICAgPGNyZWF0b3I+CiAgICAgIDxjcmVhdG9yTmFtZSBuYW1lVHlwZT0iUGVyc29uYWwiPkZhbGxhdywgQ29sbGVlbjwvY3JlYXRvck5hbWU+CiAgICAgIDxnaXZlbk5hbWU+Q29sbGVlbjwvZ2l2ZW5OYW1lPgogICAgICA8ZmFtaWx5TmFtZT5GYWxsYXc8L2ZhbWlseU5hbWU+CiAgICAgIDxuYW1lSWRlbnRpZmllciBzY2hlbWVVUkk9Imh0dHA6Ly9vcmNpZC5vcmcvIiBuYW1lSWRlbnRpZmllclNjaGVtZT0iT1JDSUQiPjAwMDAtMDAwMi0wMzM5LTk4MDk8L25hbWVJZGVudGlmaWVyPgogICAgICA8YWZmaWxpYXRpb24gYWZmaWxpYXRpb25JZGVudGlmaWVyPSJodHRwczovL3Jvci5vcmcvMDQ3NDI2bTI4IiBhZmZpbGlhdGlvbklkZW50aWZpZXJTY2hlbWU9IlJPUiI+VW5pdmVyc2l0eSBvZiBJbGxpbm9pczwvYWZmaWxpYXRpb24+CiAgICA8L2NyZWF0b3I+CiAgPC9jcmVhdG9ycz4KICA8Y29udHJpYnV0b3JzPgogICAgPGNvbnRyaWJ1dG9yIGNvbnRyaWJ1dG9yVHlwZT0iQ29udGFjdFBlcnNvbiI+CiAgICAgIDxjb250cmlidXRvck5hbWUgbmFtZVR5cGU9IlBlcnNvbmFsIj5GYWxsYXcsIENvbGxlZW48L2NvbnRyaWJ1dG9yTmFtZT4KICAgICAgPGdpdmVuTmFtZT5Db2xsZWVuPC9naXZlbk5hbWU+CiAgICAgIDxmYW1pbHlOYW1lPkZhbGxhdzwvZmFtaWx5TmFtZT4KICAgICAgPG5hbWVJZGVudGlmaWVyIHNjaGVtZVVSST0iaHR0cDovL29yY2lkLm9yZy8iIG5hbWVJZGVudGlmaWVyU2NoZW1lPSJPUkNJRCI+MDAwMC0wMDAyLTAzMzktOTgwOTwvbmFtZUlkZW50aWZpZXI+CiAgICA8L2NvbnRyaWJ1dG9yPgogIDwvY29udHJpYnV0b3JzPgogIDxwdWJsaXNoZXI+VW5pdmVyc2l0eSBvZiBJbGxpbm9pcyBhdCBVcmJhbmEtQ2hhbXBhaWduPC9wdWJsaXNoZXI+CiAgPHB1YmxpY2F0aW9uWWVhcj4yMDIxPC9wdWJsaWNhdGlvblllYXI+CiAgPHJlc291cmNlVHlwZSByZXNvdXJjZVR5cGVHZW5lcmFsPSJEYXRhc2V0Ij5EYXRhc2V0PC9yZXNvdXJjZVR5cGU+CiAgPHN1YmplY3RzPgogICAgPHN1YmplY3Q+aW5zdGl0dXRpb25hbCByZXBvc2l0b3J5PC9zdWJqZWN0PgogIDwvc3ViamVjdHM+CiAgPGRhdGVzPgogICAgPGRhdGUgZGF0ZVR5cGU9IkF2YWlsYWJsZSI+MjAyMS0wNS0xMDwvZGF0ZT4KICA8L2RhdGVzPgogIDx2ZXJzaW9uPjE8L3ZlcnNpb24+CiAgPHJpZ2h0c0xpc3Q+CiAgICA8cmlnaHRzIHJpZ2h0c1VSST0iaHR0cHM6Ly9jcmVhdGl2ZWNvbW1vbnMub3JnL3B1YmxpY2RvbWFpbi96ZXJvLzEuMC8iPkNDMCAxLjAgVW5pdmVyc2FsIFB1YmxpYyBEb21haW4gRGVkaWNhdGlvbiAoQ0MwIDEuMCk8L3JpZ2h0cz4KICA8L3JpZ2h0c0xpc3Q+CiAgPGRlc2NyaXB0aW9ucz4KICAgIDxkZXNjcmlwdGlvbiBkZXNjcmlwdGlvblR5cGU9IkFic3RyYWN0Ij5UaGlzIGRhdGFzZXQgY29udGFpbnMgZGF0YSB1c2VkIGluIHB1YmxpY2F0aW9uICJJbnN0aXR1dGlvbmFsIERhdGEgUmVwb3NpdG9yeSBEZXZlbG9wbWVudCwgYSBNb3ZpbmcgVGFyZ2V0IiBzdWJtaXR0ZWQgdG8gQ29kZTRMaWIgSm91cm5hbC4gSXQgaXMgYSB0YWJ1bGFyIGRhdGEgZmlsZSBkZXNjcmliaW5nIGF0dHJpYnV0ZXMgb2YgZGF0YSBmaWxlcyBpbiBkYXRhc2V0cyBwdWJsaXNoZWQgaW4gSWxsaW5vaXMgRGF0YSBCYW5rIDIwMTYtMDQtMDEgdG8gMjAyMS0wNC0wMS48L2Rlc2NyaXB0aW9uPgogIDwvZGVzY3JpcHRpb25zPgogIDxyZWxhdGVkSWRlbnRpZmllcnM+CiAgICA8cmVsYXRlZElkZW50aWZpZXIgcmVsYXRlZElkZW50aWZpZXJUeXBlPSJVUkwiIHJlbGF0aW9uVHlwZT0iSXNTdXBwbGVtZW50ZWRCeSI+aHR0cHM6Ly9naXRodWIuY29tL21mYWxsMy9kYXRhZmlsZXM8L3JlbGF0ZWRJZGVudGlmaWVyPgogICAgPHJlbGF0ZWRJZGVudGlmaWVyIHJlbGF0ZWRJZGVudGlmaWVyVHlwZT0iVVJMIiByZWxhdGlvblR5cGU9IklzU3VwcGxlbWVudFRvIj5odHRwczovL2pvdXJuYWwuY29kZTRsaWIub3JnL2FydGljbGVzLzE1ODIxPC9yZWxhdGVkSWRlbnRpZmllcj4KICA8L3JlbGF0ZWRJZGVudGlmaWVycz4KPC9yZXNvdXJjZT4=",
-        :url=>"https://databank.illinois.edu/datasets/IDB-7291801",
-        :contentUrl=>nil,
-        :metadataVersion=>4,
-        :schemaVersion=>"http://datacite.org/schema/kernel-4",
-        :source=>"api",
-        :isActive=>true,
-        :state=>"findable",
-        :reason=>nil,
-        :landingPage=>nil,
-        :viewCount=>0,
-        :viewsOverTime=>[],
-        :downloadCount=>0,
-        :downloadsOverTime=>[],
-        :referenceCount=>0,
-        :citationCount=>0,
-        :citationsOverTime=>[{:year=>"2021", :total=>1}],
-        :partCount=>0,
-        :partOfCount=>0,
-        :versionCount=>0,
-        :versionOfCount=>0,
-        :created=>"2021-05-10T20:01:18.000Z",
-        :registered=>"2021-05-10T20:01:22.000Z",
-        :published=>"2021",
-        :updated=>"2022-07-27T13:42:42.000Z"},
-      :relationships=>
-        {:client=>{:data=>{:id=>"illinois.databank", :type=>"clients"}},
-        :provider=>{:data=>{:id=>"illinois", :type=>"providers"}},
-        :media=>{:data=>{:id=>"10.13012/b2idb-7291801_v1", :type=>"media"}},
-        :references=>{:data=>[]},
-        :citations=>{:data=>[]},
-        :parts=>{:data=>[]},
-        :partOf=>{:data=>[]},
-        :versions=>{:data=>[]},
-        :versionOf=>{:data=>[]}}}}
-=end
 
   def dataset_metadata_xml
     infohash = doi_infohash
     xml_base64 = infohash[:data][:attributes][:xml]
-    Base64.decode64(xml_base64) if xml_base64.present
+    Nokogiri::XML(xml_base64.present? ? Base64.decode64(xml_base64) : "").to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
   end
 
   class_methods do
