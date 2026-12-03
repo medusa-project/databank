@@ -34,23 +34,30 @@
         More details at 
         %a(href="https://support.datacite.org/docs/doi-states" target="_blank") https://support.datacite.org/docs/doi-states
 
-      %h5 Current status: 
-      %button.btn.btn-primary(data-action="check-datacite-status") Check Status
-      %p#status-message
-        Click Check Status to view the current status.
+      %h5 Current status:
+      - if @dataset.publication_state != %DATABANK::PublicationState::RELEASED
+        %p#status-message
+          The dataset is not yet released. The DOI will not be registered until the dataset is released.
+      - else
+        %p#status-message
+          Click Check Status to view the current status.
 -# panel titled Metadata with button to fetch current metadata and space to display the current metadata
 .panel-group(id="metadata")
   .panel
     .panel-heading
       %h4.panel-title Metadata
     .panel-body
-      %h5 Intended metadata sent to DataCite: 
-      %pre
-        = @dataset.to_pretty_datacite_xml
-      %h5 Current metadata in DataCite:
-      %p
-        DataCite can be accessed directly at 
-        %a(href="https://doi.datacite.org/" target="_blank") https://doi.datacite.org/
-      %button.btn.btn-primary(data-action="fetch-datacite-metadata") Fetch Metadata
-      %div#metadata-message(role="status" aria-live="polite")
-        Click Fetch Metadata to view the current metadata.
+      - if @dataset.publication_state != %DATABANK::PublicationState::RELEASED
+        %p
+          The dataset is not yet released. Metadata will be registered with DataCite once the dataset is released.
+      - else
+        %h5 Intended metadata sent to DataCite: 
+        %pre
+          = @dataset.to_pretty_datacite_xml
+        %h5 Current metadata in DataCite:
+        %p
+          DataCite can be accessed directly at 
+          %a(href="https://doi.datacite.org/" target="_blank") https://doi.datacite.org/
+        %button.btn.btn-primary(data-action="fetch-datacite-metadata") Fetch Metadata
+        %div#metadata-message(role="status" aria-live="polite")
+          Click Fetch Metadata to view the current metadata.
