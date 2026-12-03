@@ -35,7 +35,7 @@
         %a(href="https://support.datacite.org/docs/doi-states" target="_blank") https://support.datacite.org/docs/doi-states
 
       %h5 Current status:
-      - if @dataset.publication_state != DATABANK::PublicationState::RELEASED
+      - if @dataset.publication_state != Databank::PublicationState::RELEASED
         %p#status-message
           The dataset is not yet released. The DOI will not be registered until the dataset is released.
       - else
@@ -47,7 +47,7 @@
     .panel-heading
       %h4.panel-title Metadata
     .panel-body
-      - if @dataset.publication_state != DATABANK::PublicationState::RELEASED
+      - if @dataset.publication_state != Databank::PublicationState::RELEASED
         %p
           The dataset is not yet released. Metadata will be registered with DataCite once the dataset is released.
       - else
