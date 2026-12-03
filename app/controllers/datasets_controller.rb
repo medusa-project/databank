@@ -86,7 +86,7 @@ class DatasetsController < ApplicationController
   def datacite_status
     authorize! :manage, @dataset
     begin
-      status = @dataset.datacite_status
+      status = @dataset.datacite_state
       render json: {status: status}, status: :ok
     rescue StandardError => e
       render json: {error: e.message}, status: :unprocessable_content
