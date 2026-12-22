@@ -308,7 +308,7 @@ module Dataset::Identifiable
     root_string = %(<resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" )
     root_string += %(xmlns="http://datacite.org/schema/kernel-4" )
     root_string += %(xsi:schemaLocation="http://datacite.org/schema/kernel-4 )
-    root_string += %(http://schema.datacite.org/meta/kernel-4.5/metadata.xsd">)
+    root_string += %(http://schema.datacite.org/meta/kernel-4.7/metadata.xsd">)
     root_string + %(</resource>)
   end
 
@@ -385,6 +385,7 @@ module Dataset::Identifiable
 
     identifier_node = doc.create_element("identifier")
     identifier_node["identifierType"] = "DOI"
+    identifier_node.content = identifier
     identifier_node.parent = resource_node
 
     titles_node = doc.create_element("titles")

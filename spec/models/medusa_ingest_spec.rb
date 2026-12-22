@@ -161,6 +161,8 @@ RSpec.describe MedusaIngest, type: :model do
       allow(MedusaIngest).to receive(:send_datafile_to_medusa)
       # separate ingests are created for dataset system files and each datafile
       expect { MedusaIngest.send_dataset_to_medusa(dataset) }.to change { MedusaIngest.count }.by(3)
+      expect(StorageManager.instance.draft_root).to have_received(:write_string_to)
+        .with(match(%r{/system/description\..*\.xml\z}), include('kernel-4.7/metadata.xsd'))
     end
   end
 

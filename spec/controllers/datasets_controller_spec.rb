@@ -689,6 +689,17 @@ RSpec.describe DatasetsController, type: :controller do
       expect(JSON.parse(response.body)).to eq('status' => 'error', 'error' => 'no web_ids in request')
     end
 
+    ['', '  ~  '].each do |web_ids|
+      it "returns an error without calling the downloader for #{web_ids.inspect}" do
+        expect(DownloaderClient).not_to receive(:datafiles_download_hash)
+
+        get :download_link, params: { id: dataset.to_param, web_ids: web_ids }, format: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body)).to eq('status' => 'error', 'error' => 'no web_ids after split')
+      end
+    end
+
     it 'returns ok url and total_size when downloader client succeeds' do
       allow(DownloaderClient).to receive(:datafiles_download_hash).and_return(
         status: 'ok', download_url: 'https://dl.example/file.zip', total_size: 123

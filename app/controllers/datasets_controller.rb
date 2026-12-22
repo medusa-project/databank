@@ -826,7 +826,7 @@ collaborators to access the data files while the dataset is not public.</li>
       if !web_ids.respond_to?(:count) || web_ids.count < 1
         return_hash["status"] = "error"
         return_hash["error"] = "no web_ids after split"
-        render(json: return_hash.to_json, content_type: request.format, layout: false)
+        return render(json: return_hash.to_json, content_type: request.format, layout: false)
       end
       parametrized_doi = @dataset.identifier.parameterize
       download_hash = DownloaderClient.datafiles_download_hash(dataset:  @dataset,

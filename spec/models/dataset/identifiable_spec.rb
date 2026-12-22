@@ -1,6 +1,12 @@
 require 'rails_helper'
 
 RSpec.describe Dataset::Identifiable, type: :model do
+  let(:datacite_schema) do
+    File.open(Rails.root.join('spec/fixtures/datacite/kernel-4.7/metadata.xsd')) do |file|
+      Nokogiri::XML::Schema(file)
+    end
+  end
+
   let(:dataset) do
     create(
       :dataset,
@@ -80,6 +86,9 @@ RSpec.describe Dataset::Identifiable, type: :model do
       xml = dataset.embargoed_datacite_xml
       doc = Nokogiri::XML(xml)
 
+      expect(doc.root.attribute_with_ns('schemaLocation', 'http://www.w3.org/2001/XMLSchema-instance').value)
+        .to eq('http://datacite.org/schema/kernel-4 http://schema.datacite.org/meta/kernel-4.7/metadata.xsd')
+      expect(datacite_schema.validate(doc)).to be_empty
       expect(doc.xpath('//*[local-name()="creatorName"]').text).to eq('[Embargoed]')
       expect(doc.xpath('//*[local-name()="title"]').text).to eq('[Embargoed]')
       expect(doc.xpath('//*[local-name()="date"][@dateType="Available"]').text).to eq(dataset.release_date.iso8601)
@@ -94,6 +103,9 @@ RSpec.describe Dataset::Identifiable, type: :model do
       xml = dataset.withdrawn_datacite_xml
       doc = Nokogiri::XML(xml)
 
+      expect(doc.root.attribute_with_ns('schemaLocation', 'http://www.w3.org/2001/XMLSchema-instance').value)
+        .to eq('http://datacite.org/schema/kernel-4 http://schema.datacite.org/meta/kernel-4.7/metadata.xsd')
+      expect(datacite_schema.validate(doc)).to be_empty
       expect(doc.xpath('//*[local-name()="creatorName"]').text).to eq('[Redacted]')
       expect(doc.xpath('//*[local-name()="title"]').text).to eq('[Redacted]')
       expect(doc.xpath('//*[local-name()="date"][@dateType="Withdrawn"]').text).to eq(Date.current.iso8601)
@@ -119,10 +131,19 @@ RSpec.describe Dataset::Identifiable, type: :model do
         row_position: 1,
         is_contact: true
       )
+      create(:funder, dataset: dataset)
+      create(:related_material, dataset: dataset)
+      dataset.reload
 
       xml = dataset.complete_datacite_xml
       doc = Nokogiri::XML(xml)
 
+      expect(doc.root.attribute_with_ns('schemaLocation', 'http://www.w3.org/2001/XMLSchema-instance').value)
+        .to eq('http://datacite.org/schema/kernel-4 http://schema.datacite.org/meta/kernel-4.7/metadata.xsd')
+      expect(datacite_schema.validate(doc)).to be_empty
+      expect(doc.xpath('//*[local-name()="identifier"]').text).to eq(dataset.identifier)
+      expect(doc.xpath('//*[local-name()="funderName"]').text).to include('National Science Foundation')
+      expect(doc.xpath('//*[local-name()="relatedIdentifier"]').text).to include('10.1000/example')
       expect(doc.xpath('//*[local-name()="title"]').text).to include('Identifier Test Dataset')
       expect(doc.xpath('//*[local-name()="date"][@dateType="Available"]').text).to eq(dataset.release_date.iso8601)
       expect(doc.xpath('//*[local-name()="resourceType"]').text).to eq('Dataset')
